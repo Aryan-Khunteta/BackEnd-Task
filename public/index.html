@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Catalog</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+    .tabs button {
+      padding: 10px 20px;
+      cursor: pointer;
+      background-color: #f0f0f0;
+      border: none;
+      border-radius: 5px;
+    }
+    .tabs button.active {
+      background-color: #007bff;
+      color: white;
+    }
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .product-card {
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 5px;
+      background-color: #fff;
+    }
+    .product-card img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 5px;
+    }
+    .product-card h3 {
+      margin: 10px 0;
+      font-size: 1.2em;
+    }
+    .product-card p {
+      margin: 5px 0;
+      font-size: 0.9em;
+    }
+    .reviews {
+      margin-top: 10px;
+      font-size: 0.85em;
+      color: #555;
+    }
+    .error {
+      color: red;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Product Catalog</h1>
+  <div class="tabs">
+    <!-- <button onclick="fetchProducts('sql')" class="active">SQL Products</button>
+    <button onclick="fetchProducts('mongo')">MongoDB Products</button> -->
+    <button onclick="fetchProducts('all')">All Products</button>
+  </div>
+  <div id="product-container" class="product-grid"></div>
+  <div id="error" class="error"></div>
+
+  <script>
+    // Encryption key (must match backend; in production, use secure key exchange)
+    const ENCRYPTION_KEY = 'MySuperSecretKey1234567890123456';
+
+    // Decrypt function using CryptoJS
+    function decrypt(encryptedData) {
+      const [ivHex, encryptedHex] = encryptedData.split(':');
+      const iv = CryptoJS.enc.Hex.parse(ivHex);
+      const encrypted = CryptoJS.enc.Hex.parse(encryptedHex);
+      const decrypted = CryptoJS.AES.decrypt(
+        { ciphertext: encrypted },
+        CryptoJS.enc.Utf8.parse(ENCRYPTION_KEY),
+        { iv: iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+      );
+      return JSON.parse(decrypted.toString(CryptoJS.enc.Utf8));
+    }
+
+    // Render products in a human-readable format
+    function renderProducts(data, container) {
+      container.innerHTML = '';
+      let products = Array.isArray(data) ? data : data.sql || data.mongo;
+
+      if (!Array.isArray(products)) {
+        // Handle combined /all endpoint
+        if (data.sql) {
+          const sqlContainer = document.createElement('div');
+          sqlContainer.innerHTML = '<h2>SQL Products</h2>';
+          renderProductList(data.sql, sqlContainer);
+          container.appendChild(sqlContainer);
+        }
+        if (data.mongo) {
+          const mongoContainer = document.createElement('div');
+          mongoContainer.innerHTML = '<h2>MongoDB Products</h2>';
+          renderProductList(data.mongo, mongoContainer);
+          container.appendChild(mongoContainer);
+        }
+        return;
+      }
+
+      renderProductList(products, container);
+    }
+
+    function renderProductList(products, container) {
+      products.forEach(product => {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <img src="${product.thumbnail}" alt="${product.title}">
+          <h3>${product.title}</h3>
+          <p><strong>Category:</strong> ${product.category}</p>
+          <p><strong>Price:</strong> $${product.price.toFixed(2)}</p>
+          <p><strong>Rating:</strong> ${product.rating.toFixed(1)}</p>
+          <p><strong>Stock:</strong> ${product.stock}</p>
+          <p><strong>Brand:</strong> ${product.brand || 'N/A'}</p>
+          <p><strong>Description:</strong> ${product.description}</p>
+          <div class="reviews">
+            <strong>Reviews:</strong><br>
+            ${product.reviews.map(review => `
+              <p>${review.reviewerName} (${review.rating}/5): ${review.comment}</p>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Fetch and display products
+    async function fetchProducts(type) {
+      const errorDiv = document.getElementById('error');
+      errorDiv.textContent = '';
+      const container = document.getElementById('product-container');
+
+      // Update active tab
+      document.querySelectorAll('.tabs button').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`button[onclick="fetchProducts('${type}')"]`).classList.add('active');
+
+      try {
+        const response = await fetch(`http://localhost:5000/products/${type}`);
+        if (!response.ok) throw new Error('Network response was not ok');
+        const { encrypted } = await response.json();
+        const decryptedData = decrypt(encrypted);
+        renderProducts(decryptedData, container);
+      } catch (error) {
+        errorDiv.textContent = `Error: ${error.message}`;
+      }
+    }
+
+    // Initial load
+    fetchProducts('sql');
+  </script>
+</body>
+</html>

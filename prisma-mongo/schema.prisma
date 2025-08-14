@@ -1,0 +1,55 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL_MONGO")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/@prisma/mongo-client"  // Custom output path
+}
+
+model Product {
+  id                 String      @id @default(auto()) @map("_id") @db.ObjectId
+  title              String
+  description        String
+  category           String
+  price              Float
+  discountPercentage Float
+  rating             Float
+  stock              Int
+  tags               String[]
+  brand              String?
+  sku                String      @unique
+  weight             Int
+  warrantyInformation String
+  shippingInformation String
+  availabilityStatus  String
+  returnPolicy       String
+  minimumOrderQuantity Int
+  images             String[]
+  thumbnail          String
+  dimensions         Dimension   @map("dimensions")
+  meta               Meta        @map("meta")
+  reviews            Review[]
+}
+
+type Dimension {
+  width     Float
+  height    Float
+  depth     Float
+}
+
+type Meta {
+  createdAt DateTime
+  updatedAt DateTime
+  barcode   String
+  qrCode    String
+}
+
+type Review {
+  rating        Int
+  comment       String
+  date          DateTime
+  reviewerName  String
+  reviewerEmail String
+}

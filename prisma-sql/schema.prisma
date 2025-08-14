@@ -1,0 +1,64 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL_SQL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/@prisma/sql-client"  // Custom output path to avoid conflicts
+}
+
+model Product {
+  id                 Int       @id @default(autoincrement())
+  title              String
+  description        String
+  category           String
+  price              Float
+  discountPercentage Float
+  rating             Float
+  stock              Int
+  tags               String[]  // Array of strings for tags
+  brand              String?
+  sku                String    @unique
+  weight             Int
+  warrantyInformation String
+  shippingInformation String
+  availabilityStatus  String
+  returnPolicy       String
+  minimumOrderQuantity Int
+  images             String[]  // Array of strings for image URLs
+  thumbnail          String
+  dimensions         Dimension @relation(fields: [dimensionId], references: [id])
+  dimensionId        Int       @unique
+  meta               Meta      @relation(fields: [metaId], references: [id])
+  metaId             Int       @unique
+  reviews            Review[]
+}
+
+model Dimension {
+  id        Int      @id @default(autoincrement())
+  width     Float
+  height    Float
+  depth     Float
+  product   Product?
+}
+
+model Meta {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime
+  updatedAt DateTime
+  barcode   String
+  qrCode    String
+  product   Product?
+}
+
+model Review {
+  id            Int      @id @default(autoincrement())
+  rating        Int
+  comment       String
+  date          DateTime
+  reviewerName  String
+  reviewerEmail String
+  productId     Int
+  product       Product  @relation(fields: [productId], references: [id])
+}
